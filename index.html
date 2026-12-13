@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Sistem</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overflow:hidden;background:#000;color:#2cff6a;font-family:monospace;touch-action:manipulation;overscroll-behavior:none}
+.layar{position:fixed;inset:0;display:none;flex-direction:column;padding:20px}
+.aktif{display:flex}
+#judul{color:#ff3b3b;font-size:26px;font-weight:bold;text-align:center;margin:12px 0}
+#bar{height:14px;border:1px solid #2cff6a;margin-bottom:6px}
+#isi{height:100%;width:0;background:#2cff6a}
+#log{flex:1;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;font-size:13px;line-height:1.7}
+.glitch{animation:geser .25s 3}
+@keyframes geser{33%{transform:translateX(-10px)}66%{transform:translateX(10px)}}
+#keluar{position:fixed;top:0;left:0;width:80px;height:80px;display:none}
+</style>
+</head>
+<body>
+
+<div id="hack" class="layar aktif" onclick="mulai()">
+  <div id="judul">!! HP KAMU DI-HACK !!</div>
+  <div id="bar"><div id="isi"></div></div>
+  <div id="persen">0%</div>
+  <div id="log"><div>&gt; Perangkat terdeteksi...</div><div>&gt; Ketuk layar untuk membatalkan</div></div>
+</div>
+
+<div id="keluar"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const baris=['Menembus sistem...','Akses diterima','Menyalin galeri...','Membaca daftar mantan...','Mengirim foto aib ke grup...','Menghitung utang di warung...','Senter diambil alih','Jangan matikan HP!'];
+let kamera,senter,nyala=false,t=[],persen=0,ketuk=0,reset;
+
+async function siapkanSenter(){
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});
+    kamera=s.getVideoTracks()[0];
+    await new Promise(r=>setTimeout(r,500));
+    if(kamera.getCapabilities&&kamera.getCapabilities().torch)senter=true;
+  }catch(e){}
+}
+
+function flash(on){
+  if(senter&&kamera)kamera.applyConstraints({advanced:[{torch:on}]}).catch(()=>{});
+}
+
+async function mulai(){
+  const el=document.documentElement;
+  if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});
+  $('hack').onclick=null;
+  await siapkanSenter();
+  $('keluar').style.display='block';
+
+  // 1 kedip per detik, aman untuk mata
+  t.push(setInterval(()=>{nyala=!nyala;flash(nyala)},500));
+
+  t.push(setInterval(()=>{
+    const p=document.createElement('div');
+    p.textContent='> '+baris[Math.floor(Math.random()*baris.length)];
+    $('log').appendChild(p);
+    if($('log').children.length>18)$('log').firstChild.remove();
+    $('hack').classList.remove('glitch');
+    if(Math.random()<.2){void $('hack').offsetWidth;$('hack').classList.add('glitch');if(navigator.vibrate)navigator.vibrate(200)}
+  },600));
+
+  t.push(setInterval(()=>{
+    persen++;
+    $('isi').style.width=persen+'%';
+    $('persen').textContent=persen+'%';
+    if(persen>=100)selesai();
+  },300));
+}
+
+function selesai(){
+  t.forEach(clearInterval);
+  flash(false);
+  if(kamera)kamera.stop();
+  location.reload();
+}
+
+$('keluar').onclick=()=>{
+  ketuk++;clearTimeout(reset);
+  reset=setTimeout(()=>ketuk=0,1500);
+  if(ketuk>=3)selesai();
+};
+</script>
+</body>
+</html>
